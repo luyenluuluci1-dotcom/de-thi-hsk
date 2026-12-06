@@ -1679,15 +1679,17 @@
 
   async function sendResultToAppsScript(res, attempt = 1) {
     const useAppsScript = Boolean(CONFIG.appsScriptUrl && CONFIG.appsScriptUrl.trim());
-    const useFormSubmit = !useAppsScript && Boolean(CONFIG.formSubmitEndpoint && CONFIG.formSubmitEndpoint.trim());
+    const useWeb3Forms =
+      !useAppsScript &&
+      Boolean(CONFIG.web3FormsEndpoint && CONFIG.web3FormsAccessKey && CONFIG.web3FormsAccessKey.trim());
 
-    if (!useAppsScript && !useFormSubmit) {
+    if (!useAppsScript && !useWeb3Forms) {
       setSyncUI("ready", "成绩已在本地完成判分。", false);
       return;
     }
 
     if (state.reportSent) {
-      setSyncUI("ready", `成绩已记录并发送至 ${CONFIG.teacherName} 老师邮箱${state.student.email ? "及您的个人邮箱" : ""}。`, false);
+      setSyncUI("ready", `成绩已成功发送至 ${CONFIG.teacherName} 老师邮箱（${CONFIG.teacherEmail}）。`, false);
       return;
     }
 
@@ -1741,19 +1743,19 @@
         });
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       } else {
-        // Default zero-setup delivery via FormSubmit AJAX directly to luuluyenthan@gmail.com
+        // Fast reliable email delivery to luuluyenthan@gmail.com via Web3Forms
         const wrongSummary =
           wrongQuestions.length === 0
             ? "Không có câu sai (Đúng 80/80 câu)"
             : wrongQuestions
                 .map((w) => `Câu ${w.id} [${w.section}]: Chọn "${w.userAnswer}" -> Đúng "${w.correctAnswer}"`)
-                .join(" | ");
+                .join("\n");
 
         const formPayload = {
-          _subject: `[HSK 3]${classTag} ${state.student.fullName} — ${res.totalScore}/300 (${passLabel})`,
-          _template: "table",
-          _captcha: "false",
-          "Thông báo": `Học viên ${state.student.fullName} vừa hoàn thành bài thi thử HSK 3`,
+          access_key: CONFIG.web3FormsAccessKey,
+          subject: `[HSK 3]${classTag} ${state.student.fullName} — ${res.totalScore}/300 (${passLabel})`,
+          from_name: `HSK 3 Online (${CONFIG.teacherName})`,
+          "Thông báo": `Học viên ${state.student.fullName} vừa hoàn thành bài thi thử HSK 3 — Tổng điểm: ${res.totalScore}/300 (${passLabel})`,
           "Họ và tên (姓名)": state.student.fullName,
           "Tên tiếng Trung (中文姓名)": state.student.chineseName || "(Không nhập)",
           "Lớp (班级)": state.student.className || "(Không nhập)",
@@ -1769,12 +1771,11 @@
         };
 
         const stEmail = (state.student.email || "").trim();
-        if (stEmail && stEmail.toLowerCase() !== CONFIG.teacherEmail.toLowerCase()) {
-          formPayload._cc = stEmail;
-          formPayload._replyto = stEmail;
+        if (stEmail) {
+          formPayload.replyto = stEmail;
         }
 
-        const resp = await fetch(CONFIG.formSubmitEndpoint, {
+        const resp = await fetch(CONFIG.web3FormsEndpoint, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -1788,26 +1789,18 @@
           respData = await resp.json();
         } catch {}
 
-        if (!resp.ok) {
+        if (!resp.ok || !respData.success) {
           throw new Error(respData.message || `HTTP ${resp.status}`);
-        }
-
-        const msgLower = String(respData.message || "").toLowerCase();
-        if (respData.success === "false" && msgLower.includes("activation")) {
-          setSyncUI(
-            "ready",
-            `首次使用通知：系统已向老师邮箱（${CONFIG.teacherEmail}）发送激活确认邮件，老师点击激活后即可自动接收所有成绩单。`,
-            false
-          );
-          return;
         }
       }
 
       state.reportSent = true;
       saveState();
       const extra =
-        state.student.email && state.student.email.toLowerCase() !== CONFIG.teacherEmail.toLowerCase()
-          ? `，成绩单副本已同步抄送至 ${state.student.email}`
+        useAppsScript &&
+        state.student.email &&
+        state.student.email.toLowerCase() !== CONFIG.teacherEmail.toLowerCase()
+          ? `，成绩单副本已同步发送至 ${state.student.email}`
           : "";
       setSyncUI("ready", `成绩已成功发送至 ${CONFIG.teacherName} 老师邮箱（${CONFIG.teacherEmail}）${extra}。`, false);
     } catch (err) {

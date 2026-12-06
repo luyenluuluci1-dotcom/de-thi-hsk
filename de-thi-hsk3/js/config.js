@@ -29,12 +29,12 @@ window.HSK3_CONFIG = {
   // Ngưỡng đạt chuẩn HSK 3 v2.0 (thang 300)
   passScore: 180,
 
-  // Tự động gửi email kết quả qua FormSubmit AJAX về luuluyenthan@gmail.com (không cần cấu hình máy chủ)
-  // Lưu ý: Lần gửi đầu tiên, FormSubmit gửi 1 mail xác nhận "Activate Form" tới luuluyenthan@gmail.com — bấm xác nhận 1 lần duy nhất.
-  formSubmitEndpoint: "https://formsubmit.co/ajax/luuluyenthan@gmail.com",
+  // Gửi email thông báo kết quả tự động về luuluyenthan@gmail.com qua Web3Forms
+  web3FormsEndpoint: "https://api.web3forms.com/submit",
+  web3FormsAccessKey: "488a6368-68bb-42dc-97f4-a76d90e7c449",
 
   // (Tùy chọn nâng cao) URL Google Apps Script Web App nếu muốn tự ghi thêm vào Google Sheets
-  // Nếu điền URL tại đây, hệ thống sẽ ưu tiên dùng Google Apps Script thay cho FormSubmit.
+  // Nếu điền URL tại đây, hệ thống sẽ ưu tiên dùng Google Apps Script.
   appsScriptUrl: "",
 
   // Khóa lưu trạng thái phiên thi trên sessionStorage
