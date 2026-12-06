@@ -10,13 +10,13 @@ window.HSK3_CONFIG = {
   teacherPhone: "0911642045",
   teacherEmail: "luuluyenthan@gmail.com",
 
-  // Đường dẫn file âm thanh đã tối ưu (Mono 40kbps CBR 32kHz)
+  // Đường dẫn file âm thanh đã tối ưu (44100 Hz Mono 48kbps CBR, hiệu chuẩn tốc độ 1.25x vào mốc 1.0x)
   audioUrl: "assets/audio/listening.mp3",
-  // Dự phòng: thời lượng mặc định nếu trình duyệt chưa đọc được metadata (35 phút 55 giây)
-  fallbackAudioSeconds: 2155,
+  // Dự phòng: thời lượng mặc định nếu trình duyệt chưa đọc được metadata (28 phút 44 giây)
+  fallbackAudioSeconds: 1724,
 
   // Thời lượng từng phần (tính bằng giây)
-  listeningSeconds: 36 * 60, // 36 phút (đủ trọn vẹn Câu 40 ở tốc độ 1.0x, không cộng thêm 5 phút tô giấy)
+  listeningSeconds: 30 * 60, // 30 phút (đủ trọn vẹn 28:44 audio ở mức 1.0x đã hiệu chuẩn)
   readingSeconds: 30 * 60,   // 30 phút
   writingSeconds: 15 * 60,   // 15 phút
 

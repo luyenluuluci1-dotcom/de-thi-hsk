@@ -3,6 +3,7 @@
 
   const CONFIG = window.HSK3_CONFIG;
   const DATA = window.HSK3_EXAM_DATA;
+  const REVIEW = window.HSK3_REVIEW_DATA || { listeningScripts: {}, explanations: {} };
 
   // ==================== DOM REFERENCES ====================
   const $ = (id) => document.getElementById(id);
@@ -150,12 +151,18 @@
   }
 
   // ==================== MODAL ====================
-  function openModal({ icon = "⚠️", title, bodyHtml, confirmText = "确认", cancelText = "取消", onConfirm }) {
+  function openModal({ icon = "⚠️", title, bodyHtml, confirmText = "确认", cancelText = "取消", compact = false, onConfirm }) {
+    const card = $("modal-card");
+    if (card) card.classList.toggle("compact-modal", !!compact);
     $("modal-icon").textContent = icon;
     $("modal-title").textContent = title;
     $("modal-body").innerHTML = bodyHtml;
-    $("modal-confirm").textContent = confirmText;
-    $("modal-cancel").textContent = cancelText;
+    const cancelBtn = $("modal-cancel");
+    const confirmBtn = $("modal-confirm");
+    cancelBtn.textContent = cancelText;
+    confirmBtn.textContent = confirmText;
+    cancelBtn.setAttribute("aria-label", compact ? "返回检查未答题目" : cancelText);
+    confirmBtn.setAttribute("aria-label", compact ? "确认进入下一部分" : confirmText);
     modalConfirmCallback = onConfirm;
     $("confirm-modal").classList.remove("hidden");
   }
@@ -665,22 +672,20 @@
   }
 
   function handleNextSectionClick() {
-    const { answered, total, short } = Object.assign(
-      countAnsweredInSection(state.stage),
-      getSectionRange(state.stage)
-    );
+    const { answered, total } = countAnsweredInSection(state.stage);
     const unanswered = total - answered;
-    const unansweredNote =
+    const statusLine =
       unanswered > 0
-        ? `<p style="color:#b91c1c;font-weight:600;">当前“${short}”部分还有 ${unanswered} 题尚未作答。</p>`
-        : `<p style="color:#047857;font-weight:600;">当前“${short}”部分全部 ${total} 题均已作答。</p>`;
+        ? `<span style="color:#b91c1c;font-weight:700;">未答 ${unanswered} 题</span> · 切换后不可返回`
+        : `<span style="color:#047857;font-weight:700;">全部已答 ✓</span> · 切换后不可返回`;
 
     if (state.stage === "listening") {
       openModal({
-        icon: "🔒",
-        title: "确认进入“二、阅读”？",
-        bodyHtml: `${unansweredNote}<p>切换到阅读部分后，<strong>听力音频将立即停止</strong>，且<strong>无法返回</strong>修改听力答案。</p>`,
-        confirmText: "确认进入阅读",
+        title: "→ 二、阅读",
+        bodyHtml: `<p style="margin:0;">${statusLine}</p>`,
+        cancelText: "✕",
+        confirmText: "→",
+        compact: true,
         onConfirm: () => {
           isTransitioning = true;
           try { audioEl.pause(); } catch {}
@@ -690,21 +695,27 @@
       });
     } else if (state.stage === "reading") {
       openModal({
-        icon: "🔒",
-        title: "确认进入“三、书写”？",
-        bodyHtml: `${unansweredNote}<p>切换到书写部分后，阅读部分将<strong>永久锁定，无法返回</strong>。</p>`,
-        confirmText: "确认进入书写",
+        title: "→ 三、书写",
+        bodyHtml: `<p style="margin:0;">${statusLine}</p>`,
+        cancelText: "✕",
+        confirmText: "→",
+        compact: true,
         onConfirm: () => {
           isTransitioning = true;
           enterExamSection("writing", false);
         }
       });
     } else if (state.stage === "writing") {
+      const submitLine =
+        unanswered > 0
+          ? `<span style="color:#b91c1c;font-weight:700;">未答 ${unanswered} 题</span> · 确认交卷？`
+          : `<span style="color:#047857;font-weight:700;">全部已答 ✓</span> · 确认交卷？`;
       openModal({
-        icon: "📝",
-        title: "确认交卷并查看成绩？",
-        bodyHtml: `${unansweredNote}<p>交卷后系统将立即判分、展示所有错题正确答案，并将成绩发送给 <strong>${escapeHtml(CONFIG.teacherName)}</strong> 老师。</p>`,
-        confirmText: "交卷并查看成绩",
+        title: "→ 交卷",
+        bodyHtml: `<p style="margin:0;">${submitLine}</p>`,
+        cancelText: "✕",
+        confirmText: "→",
+        compact: true,
         onConfirm: () => {
           isTransitioning = true;
           finalizeAndGradeExam();
@@ -732,7 +743,7 @@
     let html = `
       <div class="section-banner">
         <h1>一、听力（第 1–40 题）</h1>
-        <p>共 40 题，限时 36 分钟。可暂停或调节播放速度（1.0x–2.0x），暂停期间倒计时仍会继续。</p>
+        <p>共 40 题，限时 30 分钟。可暂停或调节播放速度（1.0x–2.0x），暂停期间倒计时仍会继续。</p>
       </div>
     `;
 
@@ -1250,17 +1261,23 @@
     const L = DATA.listening;
     const R = DATA.reading;
     const W = DATA.writing;
+    const scripts = REVIEW.listeningScripts || {};
+    const expls = REVIEW.explanations || {};
 
     // Listening 1-10
     L.part1.groups.forEach((grp) => {
       grp.questions.forEach((q) => {
+        const sc = scripts[q.id] || null;
         records.push({
           id: q.id,
           section: "listening",
           sectionLabel: "听力 · 第一部分",
-          stem: `第 ${q.id} 题（听对话选图片 ${grp.options[0]}–${grp.options[grp.options.length - 1]}）`,
+          stem: `听对话选图片（${grp.options[0]}–${grp.options[grp.options.length - 1]}）`,
+          script: sc,
+          reason: sc ? sc.reason : "",
           correct: q.answer,
-          correctDisplay: q.answer,
+          correctDisplay: `图片 ${q.answer}`,
+          imagesMap: grp.images,
           thumbUrl: grp.images[q.answer],
           grade: (u) => u === q.answer
         });
@@ -1269,11 +1286,14 @@
 
     // Listening 11-20
     L.part2.questions.forEach((q) => {
+      const sc = scripts[q.id] || null;
       records.push({
         id: q.id,
         section: "listening",
         sectionLabel: "听力 · 第二部分",
         stem: `★ ${q.statement}`,
+        script: sc,
+        reason: sc ? sc.reason : "",
         correct: q.answer,
         correctDisplay: q.answer === "√" ? "√（对）" : "×（错）",
         grade: (u) => u === q.answer
@@ -1286,14 +1306,18 @@
       { part: L.part4, label: "听力 · 第四部分" }
     ].forEach(({ part, label }) => {
       part.questions.forEach((q) => {
+        const sc = scripts[q.id] || null;
         records.push({
           id: q.id,
           section: "listening",
           sectionLabel: label,
-          stem: `A ${q.options.A}　|　B ${q.options.B}　|　C ${q.options.C}`,
+          stem: "",
+          script: sc,
+          reason: sc ? sc.reason : "",
           correct: q.answer,
           correctDisplay: `${q.answer} ${q.options[q.answer]}`,
           options: q.options,
+          showOptionsList: true,
           grade: (u) => u === q.answer
         });
       });
@@ -1305,8 +1329,10 @@
         records.push({
           id: q.id,
           section: "reading",
-          sectionLabel: "阅读 · 第一部分",
-          stem: q.prompt,
+          sectionLabel: "阅读 · 第一部分（句子匹配）",
+          stem: `题干：${q.prompt}`,
+          fullSentenceHtml: `<strong>完整配对：</strong>${escapeHtml(q.prompt)}<br/><span class="filled-correct">${q.answer}</span> ${escapeHtml(grp.pool[q.answer])}`,
+          reason: expls[q.id] || "",
           correct: q.answer,
           correctDisplay: `${q.answer}：${grp.pool[q.answer]}`,
           options: grp.pool,
@@ -1318,21 +1344,34 @@
     // Reading 51-60
     R.part2.groups.forEach((grp) => {
       grp.questions.forEach((q) => {
+        const correctWord = grp.pool[q.answer];
+        const filledTag = `<span class="filled-correct">${q.answer} ${escapeHtml(correctWord)}</span>`;
         let stem = "";
+        let fullSentenceHtml = "";
         if (!grp.isDialogue) {
           stem = `${q.before}（  ）${q.after}`;
+          fullSentenceHtml = `${escapeHtml(q.before)}${filledTag}${escapeHtml(q.after)}`;
         } else {
-          const a = q.speakerBlank === "A" ? `${q.lineA.before}（  ）${q.lineA.after}` : q.lineA;
-          const b = q.speakerBlank === "B" ? `${q.lineB.before}（  ）${q.lineB.after}` : q.lineB;
-          stem = `A：${a} / B：${b}`;
+          const aPlain = q.speakerBlank === "A" ? `${q.lineA.before}（  ）${q.lineA.after}` : q.lineA;
+          const bPlain = q.speakerBlank === "B" ? `${q.lineB.before}（  ）${q.lineB.after}` : q.lineB;
+          stem = `A：${aPlain} / B：${bPlain}`;
+          const aFull = q.speakerBlank === "A"
+            ? `<strong>A：</strong>${escapeHtml(q.lineA.before)}${filledTag}${escapeHtml(q.lineA.after)}`
+            : `<strong>A：</strong>${escapeHtml(q.lineA)}`;
+          const bFull = q.speakerBlank === "B"
+            ? `<strong>B：</strong>${escapeHtml(q.lineB.before)}${filledTag}${escapeHtml(q.lineB.after)}`
+            : `<strong>B：</strong>${escapeHtml(q.lineB)}`;
+          fullSentenceHtml = `${aFull}<br/>${bFull}`;
         }
         records.push({
           id: q.id,
           section: "reading",
-          sectionLabel: "阅读 · 第二部分",
+          sectionLabel: "阅读 · 第二部分（选词填空）",
           stem,
+          fullSentenceHtml,
+          reason: expls[q.id] || "",
           correct: q.answer,
-          correctDisplay: `${q.answer} ${grp.pool[q.answer]}`,
+          correctDisplay: `${q.answer} ${correctWord}`,
           options: grp.pool,
           grade: (u) => u === q.answer
         });
@@ -1344,11 +1383,13 @@
       records.push({
         id: q.id,
         section: "reading",
-        sectionLabel: "阅读 · 第三部分",
-        stem: `${q.passage} ★ ${q.question}`,
+        sectionLabel: "阅读 · 第三部分（短文阅读）",
+        stem: `${q.passage}\n★ ${q.question}`,
+        reason: expls[q.id] || "",
         correct: q.answer,
         correctDisplay: `${q.answer} ${q.options[q.answer]}`,
         options: q.options,
+        showOptionsList: true,
         grade: (u) => u === q.answer
       });
     });
@@ -1360,7 +1401,9 @@
         id: q.id,
         section: "writing",
         sectionLabel: "书写 · 第一部分（连词成句）",
-        stem: `词语：${q.words.join("　")}`,
+        stem: `给出词语：${q.words.join("　")}`,
+        fullSentenceHtml: `<strong>标准答案：</strong>${escapeHtml(q.displayAnswer)}`,
+        reason: expls[q.id] || "",
         correct: q.displayAnswer,
         correctDisplay: q.displayAnswer,
         grade: (u) => {
@@ -1373,13 +1416,16 @@
     // Writing 76-80
     W.part2.questions.forEach((q) => {
       const normalizedTargets = q.answers.map(normalizeSingleHanzi);
+      const filledTag = `<span class="filled-correct">${escapeHtml(q.displayAnswer)} (${escapeHtml(q.pinyin)})</span>`;
       records.push({
         id: q.id,
         section: "writing",
         sectionLabel: "书写 · 第二部分（看拼音写汉字）",
         stem: `${q.before}（${q.pinyin}）${q.after}`,
+        fullSentenceHtml: `${escapeHtml(q.before)}${filledTag}${escapeHtml(q.after)}`,
+        reason: expls[q.id] || "",
         correct: q.displayAnswer,
-        correctDisplay: q.displayAnswer,
+        correctDisplay: `${q.displayAnswer}（${q.pinyin}）`,
         grade: (u) => {
           const nu = normalizeSingleHanzi(u);
           return nu.length > 0 && normalizedTargets.includes(nu);
@@ -1407,7 +1453,9 @@
 
       let userDisplay = rawUser || "未作答";
       if (rawUser && rec.options && rec.options[rawUser]) {
-        userDisplay = `${rawUser} ${rec.options[rawUser]}`;
+        userDisplay = `${rawUser}：${rec.options[rawUser]}`;
+      } else if (rawUser && rec.imagesMap && rec.imagesMap[rawUser]) {
+        userDisplay = `图片 ${rawUser}`;
       } else if (rawUser === "√") {
         userDisplay = "√（对）";
       } else if (rawUser === "×") {
@@ -1419,10 +1467,17 @@
         section: rec.section,
         sectionLabel: rec.sectionLabel,
         stem: rec.stem,
+        script: rec.script || null,
+        reason: rec.reason || "",
+        fullSentenceHtml: rec.fullSentenceHtml || "",
+        options: rec.options || null,
+        showOptionsList: !!rec.showOptionsList,
+        correctKey: rec.correct,
         userRaw: rawUser,
         userDisplay,
         correctDisplay: rec.correctDisplay,
         thumbUrl: rec.thumbUrl || null,
+        userThumbUrl: rawUser && rec.imagesMap && rec.imagesMap[rawUser] ? rec.imagesMap[rawUser] : null,
         isCorrect
       };
     });
@@ -1540,20 +1595,76 @@
       .map((item) => {
         const statusCls = item.isCorrect ? "ok" : "bad";
         const statusText = item.isCorrect ? "正确 ✓" : item.userRaw ? "错误 ✗" : "未作答";
-        const thumbHtml = item.thumbUrl
-          ? `<img src="${item.thumbUrl}" alt="正确答案图片" class="review-thumb" loading="lazy" />`
+
+        // 1. Listening transcript box (Q1-40)
+        let scriptHtml = "";
+        if (item.script && Array.isArray(item.script.lines)) {
+          const linesHtml = item.script.lines.map((l) => `<div>${escapeHtml(l)}</div>`).join("");
+          const qLine = item.script.question ? `<div class="review-script-q">${escapeHtml(item.script.question)}</div>` : "";
+          scriptHtml = `<div class="review-script-box">
+            <span class="review-script-label">🎧 听力原文</span>
+            ${linesHtml}
+            ${qLine}
+          </div>`;
+        }
+
+        // 2. Question stem (skip duplicate stem when fullSentenceHtml replaces it for R51-60 / W76-80 / R41-50)
+        const stemHtml = item.stem && !item.fullSentenceHtml
+          ? `<div class="review-stem">${escapeHtml(item.stem).replace(/\n/g, "<br/>")}</div>`
+          : item.stem && item.id >= 71 && item.id <= 75
+          ? `<div class="review-stem">${escapeHtml(item.stem)}</div>`
           : "";
+
+        // 3. Complete filled sentence / full answer display (Reading 41-60, Writing 71-80)
+        const fullSentenceBox = item.fullSentenceHtml
+          ? `<div class="review-full-sentence">${item.fullSentenceHtml}</div>`
+          : "";
+
+        // 4. Full options list (Listening 21-40 & Reading 61-70)
+        let optionsHtml = "";
+        if (item.showOptionsList && item.options) {
+          optionsHtml = `<div class="review-options-list">${Object.entries(item.options)
+            .map(([k, v]) => {
+              let cls = "review-opt-pill";
+              if (k === item.correctKey) cls += " opt-correct";
+              else if (!item.isCorrect && k === item.userRaw) cls += " opt-user-wrong";
+              return `<span class="${cls}"><strong>${k}</strong> ${escapeHtml(v)}${k === item.correctKey ? " ✓" : ""}</span>`;
+            })
+            .join("")}</div>`;
+        }
+
+        // 5. Image thumbnails comparison for Listening 1-10
+        let thumbsHtml = "";
+        if (item.thumbUrl) {
+          const wrongThumb = !item.isCorrect && item.userThumbUrl
+            ? `<div class="review-thumb-box bad"><img src="${item.userThumbUrl}" alt="你的选择" class="review-thumb" loading="lazy" /><span>你的选择：${escapeHtml(item.userRaw)}</span></div>`
+            : "";
+          thumbsHtml = `<div class="review-thumbs-row">
+            ${wrongThumb}
+            <div class="review-thumb-box ok"><img src="${item.thumbUrl}" alt="正确答案图片" class="review-thumb" loading="lazy" /><span>正确答案：${escapeHtml(item.correctKey)}</span></div>
+          </div>`;
+        }
+
+        // 6. Concise explanation
+        const reasonHtml = item.reason
+          ? `<div class="review-reason">💡 <strong>解析：</strong>${escapeHtml(item.reason)}</div>`
+          : "";
+
         return `<article class="review-item ${item.isCorrect ? "" : "wrong"}">
           <div class="review-item-head">
             <span class="review-q-label">第 ${item.id} 题 <small style="font-weight:500;color:var(--ink-muted);">· ${escapeHtml(item.sectionLabel)}</small></span>
             <span class="review-status-pill ${statusCls}">${statusText}</span>
           </div>
-          <div class="review-stem">${escapeHtml(item.stem)}</div>
+          ${scriptHtml}
+          ${stemHtml}
+          ${fullSentenceBox}
+          ${optionsHtml}
+          ${thumbsHtml}
           <div class="review-compare">
             <span>你的答案：<span class="ans-user ${statusCls}">${escapeHtml(item.userDisplay)}</span></span>
             <span>正确答案：<span class="ans-correct">${escapeHtml(item.correctDisplay)}</span></span>
-            ${thumbHtml}
           </div>
+          ${reasonHtml}
         </article>`;
       })
       .join("");

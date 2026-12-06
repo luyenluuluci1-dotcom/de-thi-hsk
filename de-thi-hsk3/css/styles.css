@@ -42,8 +42,8 @@ html, body {
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font-sans);
-  font-size: 16px;
-  line-height: 1.65;
+  font-size: 14pt;
+  line-height: 1.7;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -372,8 +372,8 @@ html, body {
 
 .rules-list {
   margin: 0;
-  padding-left: 20px;
-  font-size: 14.5px;
+  padding-left: 22px;
+  font-size: 13.5pt;
 }
 
 .rules-list li {
@@ -381,7 +381,7 @@ html, body {
 }
 
 .rules-list.vi {
-  font-size: 13.5px;
+  font-size: 12.5pt;
   color: var(--ink-secondary);
 }
 
@@ -1037,7 +1037,7 @@ html, body {
 }
 
 .q-text {
-  font-size: 16px;
+  font-size: 14.5pt;
   flex: 1;
 }
 
@@ -1099,13 +1099,13 @@ html, body {
   align-items: center;
   gap: 10px;
   text-align: left;
-  padding: 10px 14px;
+  padding: 12px 15px;
   border: 1.5px solid var(--border);
   border-radius: var(--radius-sm);
   background: #fff;
   color: var(--ink);
   font-family: inherit;
-  font-size: 15px;
+  font-size: 14pt;
   cursor: pointer;
   transition: all 0.12s ease;
 }
@@ -1153,8 +1153,8 @@ html, body {
 .sentence-pool-item {
   display: flex;
   gap: 10px;
-  padding: 5px 0;
-  font-size: 15.5px;
+  padding: 6px 0;
+  font-size: 14pt;
   border-bottom: 1px dashed rgba(0, 0, 0, 0.06);
 }
 
@@ -1165,7 +1165,7 @@ html, body {
 .pool-badge {
   font-weight: 700;
   color: var(--crimson);
-  min-width: 22px;
+  min-width: 24px;
 }
 
 .word-bank-grid {
@@ -1178,8 +1178,8 @@ html, body {
   background: #fff;
   border: 1px solid var(--border-strong);
   border-radius: 8px;
-  padding: 6px 14px;
-  font-size: 15.5px;
+  padding: 7px 15px;
+  font-size: 14pt;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -1191,7 +1191,7 @@ html, body {
 
 .blank-inline {
   display: inline-block;
-  min-width: 58px;
+  min-width: 64px;
   text-align: center;
   border-bottom: 2px solid var(--crimson);
   color: var(--crimson);
@@ -1203,25 +1203,25 @@ html, body {
 .dialogue-lines {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  font-size: 15.5px;
+  gap: 5px;
+  font-size: 14pt;
   margin-bottom: 10px;
 }
 
 .reading-passage {
   background: var(--surface-muted);
   border-left: 3px solid var(--border-strong);
-  padding: 10px 14px;
+  padding: 12px 16px;
   border-radius: 4px;
   margin-bottom: 10px;
-  font-size: 15.5px;
-  line-height: 1.75;
+  font-size: 14.5pt;
+  line-height: 1.8;
 }
 
 .reading-question-stem {
   font-weight: 600;
-  margin-bottom: 6px;
-  font-size: 15.5px;
+  margin-bottom: 8px;
+  font-size: 14.5pt;
 }
 
 /* Writing Part 1: Word Chips + Input */
@@ -1233,13 +1233,13 @@ html, body {
 }
 
 .word-chip-btn {
-  padding: 7px 14px;
+  padding: 8px 16px;
   border: 1.5px solid var(--border-strong);
   border-radius: 8px;
   background: var(--surface-muted);
   color: var(--ink);
   font-family: inherit;
-  font-size: 16px;
+  font-size: 14.5pt;
   cursor: pointer;
   transition: all 0.14s ease;
 }
@@ -1263,11 +1263,11 @@ html, body {
 
 .writing-text-input {
   flex: 1;
-  padding: 11px 14px;
+  padding: 12px 14px;
   border: 1.5px solid var(--border-strong);
   border-radius: var(--radius-sm);
   font-family: inherit;
-  font-size: 17px;
+  font-size: 14.5pt;
   color: var(--ink);
 }
 
@@ -1279,8 +1279,8 @@ html, body {
 
 /* Writing Part 2: Pinyin Blank */
 .pinyin-sentence {
-  font-size: 17px;
-  line-height: 2.3;
+  font-size: 14.5pt;
+  line-height: 2.35;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
@@ -1297,7 +1297,7 @@ html, body {
 
 .pinyin-ruby {
   font-family: "Inter", sans-serif;
-  font-size: 13.5px;
+  font-size: 12pt;
   font-weight: 600;
   color: var(--crimson);
   line-height: 1.2;
@@ -1305,11 +1305,11 @@ html, body {
 }
 
 .hanzi-input {
-  width: 68px;
-  height: 40px;
+  width: 74px;
+  height: 44px;
   text-align: center;
   font-family: inherit;
-  font-size: 20px;
+  font-size: 16pt;
   font-weight: 600;
   border: 1.5px solid var(--border-strong);
   border-radius: 6px;
@@ -1711,9 +1711,85 @@ html, body {
 }
 
 .review-stem {
-  font-size: 14.5px;
+  font-size: 13.5pt;
+  color: var(--ink);
+  margin-bottom: 10px;
+  line-height: 1.75;
+}
+
+.review-script-box {
+  background: #f8f6f0;
+  border-left: 3px solid var(--crimson);
+  border-radius: 6px;
+  padding: 10px 14px;
+  margin-bottom: 10px;
+  font-size: 13.5pt;
+  line-height: 1.75;
+}
+
+.review-script-label {
+  display: inline-block;
+  font-size: 11pt;
+  font-weight: 700;
+  color: var(--crimson);
+  margin-bottom: 4px;
+}
+
+.review-script-q {
+  margin-top: 6px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.review-options-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.review-opt-pill {
+  padding: 5px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-muted);
+  font-size: 13pt;
   color: var(--ink-secondary);
-  margin-bottom: 8px;
+}
+
+.review-opt-pill.opt-correct {
+  background: var(--emerald-soft);
+  border-color: var(--emerald-border);
+  color: var(--emerald);
+  font-weight: 700;
+}
+
+.review-opt-pill.opt-user-wrong {
+  background: var(--crimson-soft);
+  border-color: var(--crimson-border);
+  color: var(--crimson);
+  text-decoration: line-through;
+}
+
+.review-full-sentence {
+  background: var(--emerald-soft);
+  border: 1px solid var(--emerald-border);
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin-bottom: 10px;
+  font-size: 14pt;
+  color: var(--ink);
+  line-height: 1.75;
+}
+
+.filled-correct {
+  display: inline-block;
+  background: var(--emerald);
+  color: #fff;
+  font-weight: 700;
+  padding: 0 8px;
+  border-radius: 5px;
+  margin: 0 2px;
 }
 
 .review-compare {
@@ -1721,8 +1797,36 @@ html, body {
   flex-wrap: wrap;
   gap: 10px 22px;
   align-items: center;
-  font-size: 14.5px;
+  font-size: 13.5pt;
 }
+
+.review-reason {
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: #f1f5f9;
+  color: #334155;
+  font-size: 12.5pt;
+}
+
+.review-thumbs-row {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+
+.review-thumb-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5pt;
+  font-weight: 600;
+}
+
+.review-thumb-box.ok { color: var(--emerald); }
+.review-thumb-box.bad { color: var(--crimson); }
 
 .ans-user.bad {
   color: var(--crimson);
@@ -1740,14 +1844,17 @@ html, body {
 }
 
 .review-thumb {
-  width: 72px;
-  height: 72px;
+  width: 84px;
+  height: 84px;
   object-fit: contain;
-  border: 1px solid var(--border);
-  border-radius: 6px;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
   background: #fff;
-  padding: 3px;
+  padding: 4px;
 }
+
+.review-thumb-box.ok .review-thumb { border-color: var(--emerald); }
+.review-thumb-box.bad .review-thumb { border-color: var(--crimson); }
 
 /* ==================== MODAL & TOAST ==================== */
 .modal-backdrop {
@@ -1771,6 +1878,40 @@ html, body {
   text-align: center;
 }
 
+.modal-card.compact-modal {
+  max-width: 320px;
+  padding: 24px 22px 22px;
+}
+
+.modal-card.compact-modal .modal-icon {
+  display: none;
+}
+
+.modal-card.compact-modal h3 {
+  font-size: 20pt;
+  margin-bottom: 8px;
+  color: var(--ink);
+  letter-spacing: 0.03em;
+}
+
+.modal-card.compact-modal .modal-body {
+  margin-bottom: 20px;
+  font-size: 12.5pt;
+}
+
+.modal-card.compact-modal .modal-actions {
+  gap: 18px;
+}
+
+.modal-card.compact-modal .modal-actions .btn {
+  flex: 1;
+  height: 52px;
+  font-size: 20pt;
+  font-weight: 700;
+  border-radius: 12px;
+  padding: 0;
+}
+
 .modal-icon {
   font-size: 36px;
   margin-bottom: 8px;
@@ -1778,11 +1919,11 @@ html, body {
 
 .modal-card h3 {
   margin: 0 0 10px;
-  font-size: 19px;
+  font-size: 16pt;
 }
 
 .modal-body {
-  font-size: 14.5px;
+  font-size: 13pt;
   color: var(--ink-secondary);
   margin-bottom: 22px;
   line-height: 1.65;

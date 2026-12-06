@@ -35,7 +35,7 @@
             <span class="ov-num">一</span>
             <div class="ov-meta">
               <strong>听力（40 题）</strong>
-              <span>限时 36 分钟（可暂停/调速）</span>
+              <span>限时 30 分钟（可暂停/调速）</span>
             </div>
           </div>
           <div class="overview-item">
@@ -160,7 +160,7 @@
           <div class="progress-counter" id="topbar-answered">已答 0 / 40</div>
           <div class="timer-box" id="timer-box" aria-live="polite">
             <span class="timer-label" id="timer-label">剩余时间</span>
-            <span class="timer-digits" id="timer-digits">36:00</span>
+            <span class="timer-digits" id="timer-digits">30:00</span>
           </div>
           <button type="button" id="btn-toggle-drawer" class="btn btn-outline-sm mobile-only">答题卡</button>
         </div>
@@ -174,8 +174,8 @@
               <span></span><span></span><span></span><span></span>
             </div>
             <div class="audio-meta-text">
-              <strong id="audio-status-title">正在播放听力音频（可暂停，暂停时倒计时继续；禁止拖动进度）</strong>
-              <span id="audio-time-text">00:00 / 35:55</span>
+              <strong id="audio-status-title">正在播放听力音频（可暂停/调速，暂停时倒计时继续；禁止拖动进度）</strong>
+              <span id="audio-time-text">00:00 / 28:44</span>
             </div>
           </div>
 
@@ -329,7 +329,7 @@
 
   <!-- ==================== MODAL DIALOG ==================== -->
   <div id="confirm-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-    <div class="modal-card">
+    <div id="modal-card" class="modal-card">
       <div class="modal-icon" id="modal-icon">⚠️</div>
       <h3 id="modal-title">确认操作</h3>
       <div id="modal-body" class="modal-body"></div>
@@ -345,6 +345,7 @@
 
   <script src="js/config.js"></script>
   <script src="js/exam-data.js"></script>
+  <script src="js/review-data.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
