@@ -24,7 +24,11 @@
 
         <h1 class="cover-title">新汉语水平考试</h1>
         <h2 class="cover-subtitle">HSK（三级）在线模拟考场</h2>
-        <p class="cover-teacher">指导教师：<strong id="cover-teacher-name">Luci Luyến</strong></p>
+        <p class="cover-teacher">
+          指导教师：<strong id="cover-teacher-name">Luci Luyến</strong>
+          <span class="teacher-sep">·</span>
+          联系电话：<a id="cover-teacher-phone" class="teacher-phone-link" href="tel:0911642045">0911642045</a>
+        </p>
 
         <div class="section-overview-grid">
           <div class="overview-item">
@@ -60,17 +64,6 @@
           <p class="rules-vi-heading">Lưu ý phòng thi trực tuyến:</p>
           <ul class="rules-list vi" id="rules-list-vi"></ul>
         </section>
-
-        <div id="resume-banner" class="resume-banner hidden">
-          <div class="resume-text">
-            <strong>检测到未完成的考试记录</strong>
-            <span id="resume-summary"></span>
-          </div>
-          <div class="resume-actions">
-            <button type="button" id="btn-resume-exam" class="btn btn-primary">继续考试</button>
-            <button type="button" id="btn-discard-session" class="btn btn-ghost-danger">放弃并重新开始</button>
-          </div>
-        </div>
 
         <div class="cover-actions">
           <button type="button" id="btn-enter-room" class="btn btn-primary btn-xl">
@@ -127,7 +120,7 @@
             <div class="audio-check-head">
               <div>
                 <strong>🎧 考前音频检测（重要）</strong>
-                <p>请确认耳机或扬声器声音清晰。点击“开始考试”后，听力音频将<strong>自动播放一次</strong>且不可暂停或倒退。</p>
+                <p>请确认耳机或扬声器声音清晰。点击“开始考试”后，听力音频将自动播放；<strong>禁止拖动进度条</strong>，可点击暂停但<strong>倒计时仍会继续</strong>。</p>
               </div>
               <button type="button" id="btn-test-sound" class="btn btn-secondary">测试声音</button>
             </div>
@@ -181,7 +174,7 @@
               <span></span><span></span><span></span><span></span>
             </div>
             <div class="audio-meta-text">
-              <strong id="audio-status-title">正在播放听力音频（考场模式：禁止暂停与倒退）</strong>
+              <strong id="audio-status-title">正在播放听力音频（可暂停，暂停时倒计时继续；禁止拖动进度）</strong>
               <span id="audio-time-text">00:00 / 35:55</span>
             </div>
           </div>
@@ -194,7 +187,7 @@
           </div>
 
           <div class="audio-controls-right">
-            <button type="button" id="btn-audio-recover" class="btn btn-warn-sm hidden">继续播放</button>
+            <button type="button" id="btn-audio-toggle" class="btn btn-audio-toggle">⏸ 暂停</button>
             <label class="volume-control" title="调节音量">
               <span aria-hidden="true">🔊</span>
               <input type="range" id="audio-volume" min="0" max="1" step="0.05" value="1" aria-label="音量" />
@@ -253,7 +246,11 @@
           <div>
             <span class="topbar-badge">HSK（三级）H31006 成绩报告</span>
             <h1 class="result-heading">考试成绩单</h1>
-            <p class="result-teacher">指导教师：<strong id="res-teacher-name">Luci Luyến</strong></p>
+            <p class="result-teacher">
+              指导教师：<strong id="res-teacher-name">Luci Luyến</strong>
+              <span class="teacher-sep">·</span>
+              联系电话：<a id="res-teacher-phone" class="teacher-phone-link" href="tel:0911642045">0911642045</a>
+            </p>
           </div>
           <div class="total-score-badge" id="res-pass-card">
             <span class="total-label">总分（满分 300）</span>

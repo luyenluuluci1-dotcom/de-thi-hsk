@@ -7,6 +7,7 @@ window.HSK3_CONFIG = {
   examTitleZh: "新汉语水平考试 HSK（三级）",
   examTitleVi: "Bài thi thử HSK 3 (Phiên bản 2.0)",
   teacherName: "Luci Luyến",
+  teacherPhone: "0911642045",
   teacherEmail: "luuluyenthan@gmail.com",
 
   // Đường dẫn file âm thanh đã tối ưu (Mono 40kbps CBR 32kHz)

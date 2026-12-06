@@ -130,6 +130,26 @@ html, body {
   animation: pulseSoft 1.6s infinite;
 }
 
+.btn-audio-toggle {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.28);
+  padding: 6px 14px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.btn-audio-toggle:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.btn-audio-toggle.is-paused {
+  background: #f59e0b;
+  border-color: #f59e0b;
+  color: #fff;
+  animation: pulseSoft 1.6s infinite;
+}
+
 .btn-lg {
   padding: 12px 26px;
   font-size: 16px;
@@ -244,6 +264,21 @@ html, body {
   text-align: center;
   font-size: 15px;
   color: var(--ink-secondary);
+}
+
+.teacher-sep {
+  margin: 0 8px;
+  color: var(--border-strong);
+}
+
+.teacher-phone-link {
+  color: var(--crimson);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.teacher-phone-link:hover {
+  text-decoration: underline;
 }
 
 .section-overview-grid {

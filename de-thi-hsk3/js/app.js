@@ -31,6 +31,7 @@
       sectionEndTime: null,
       audioMaxTime: 0,
       audioEnded: false,
+      audioPausedByUser: false,
       answers: {}, // { [questionId: number]: string }
       reportSent: false,
       lastResult: null
@@ -98,15 +99,24 @@
 
   function saveState() {
     try {
-      localStorage.setItem(CONFIG.storageKey, JSON.stringify(state));
+      // Only persist active in-progress exam in sessionStorage (clears automatically when tab closes; never leaks previous student's score)
+      if (state.stage === "listening" || state.stage === "reading" || state.stage === "writing") {
+        sessionStorage.setItem(CONFIG.storageKey, JSON.stringify(state));
+      } else {
+        sessionStorage.removeItem(CONFIG.storageKey);
+      }
     } catch (err) {
-      console.warn("Could not save state to localStorage:", err);
+      console.warn("Could not save state to sessionStorage:", err);
     }
   }
 
   function loadState() {
     try {
-      const raw = localStorage.getItem(CONFIG.storageKey);
+      // Clean up any legacy localStorage record from previous version so old scores never appear
+      localStorage.removeItem(CONFIG.storageKey);
+    } catch {}
+    try {
+      const raw = sessionStorage.getItem(CONFIG.storageKey);
       if (!raw) return null;
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed === "object" && parsed.stage) {
@@ -120,6 +130,7 @@
 
   function clearSavedState() {
     try {
+      sessionStorage.removeItem(CONFIG.storageKey);
       localStorage.removeItem(CONFIG.storageKey);
     } catch {}
   }
@@ -232,37 +243,40 @@
 
     audioEl.addEventListener("playing", () => {
       if (state.stage !== "listening" || state.listeningSubPhase !== "audio") return;
+      state.audioPausedByUser = false;
       $("eq-bars").classList.add("playing");
-      $("audio-status-title").textContent = "正在播放听力音频（考场模式：禁止暂停与倒退）";
-      $("btn-audio-recover").classList.add("hidden");
+      $("audio-status-title").textContent = "正在播放听力音频（可暂停，暂停时倒计时继续；禁止拖动进度）";
+      updateAudioToggleButton(false);
     });
 
     audioEl.addEventListener("waiting", () => {
       if (state.stage !== "listening" || state.listeningSubPhase !== "audio") return;
       $("eq-bars").classList.remove("playing");
-      $("audio-status-title").textContent = "音频缓冲中，请稍候（缓冲期间不扣除作答时间）...";
+      $("audio-status-title").textContent = "音频缓冲中，请稍候...";
     });
 
     audioEl.addEventListener("stalled", () => {
       if (state.stage !== "listening" || state.listeningSubPhase !== "audio") return;
       $("eq-bars").classList.remove("playing");
-      $("audio-status-title").textContent = "网络波动，正在尝试重新连接音频...";
-      $("btn-audio-recover").classList.remove("hidden");
+      $("audio-status-title").textContent = "网络波动，正在重连 — 可点击右侧“继续播放”";
+      updateAudioToggleButton(true);
     });
 
     audioEl.addEventListener("pause", () => {
       if (state.stage !== "listening" || state.listeningSubPhase !== "audio") return;
       if (audioEl.ended || isTransitioning) return;
       $("eq-bars").classList.remove("playing");
-      $("audio-status-title").textContent = "音频播放被中断 — 请点击右侧“继续播放”";
-      $("btn-audio-recover").classList.remove("hidden");
+      $("audio-status-title").textContent = state.audioPausedByUser
+        ? "音频已暂停 — 倒计时仍在继续（暂停期间仍消耗考试时间）"
+        : "音频已暂停 — 请点击右侧“继续播放”（倒计时仍在继续）";
+      updateAudioToggleButton(true);
     });
 
     audioEl.addEventListener("error", () => {
       updatePreloadUI("error", "音频加载遇到网络问题，点击“开始考试”时将自动重试。");
       if (state.stage === "listening" && state.listeningSubPhase === "audio") {
         $("audio-status-title").textContent = "音频加载中断，请点击“继续播放”重试";
-        $("btn-audio-recover").classList.remove("hidden");
+        updateAudioToggleButton(true);
       }
     });
 
@@ -276,10 +290,33 @@
       audioEl.volume = parseFloat(e.target.value);
     });
 
-    // Recovery play button (resumes strictly from audioMaxTime)
-    $("btn-audio-recover").addEventListener("click", () => {
-      resumeAudioFromMax();
+    // Pause / Resume button (countdown keeps running while paused; seek remains locked)
+    $("btn-audio-toggle").addEventListener("click", () => {
+      if (state.stage !== "listening" || state.audioEnded) return;
+      if (audioEl.paused) {
+        state.audioPausedByUser = false;
+        saveState();
+        resumeAudioFromMax();
+      } else {
+        state.audioPausedByUser = true;
+        state.audioMaxTime = Math.max(state.audioMaxTime || 0, audioEl.currentTime || 0);
+        saveState();
+        audioEl.pause();
+        releaseWakeLock();
+      }
     });
+  }
+
+  function updateAudioToggleButton(isPaused) {
+    const btn = $("btn-audio-toggle");
+    if (!btn) return;
+    if (state.audioEnded || state.listeningSubPhase !== "audio") {
+      btn.classList.add("hidden");
+      return;
+    }
+    btn.classList.remove("hidden");
+    btn.classList.toggle("is-paused", isPaused);
+    btn.textContent = isPaused ? "▶ 继续播放" : "⏸ 暂停";
   }
 
   function getAudioDuration() {
@@ -322,13 +359,13 @@
               audioEl.currentTime = startAtSeconds;
             } catch {}
           }
-          $("btn-audio-recover").classList.add("hidden");
+          updateAudioToggleButton(false);
           $("eq-bars").classList.add("playing");
           requestWakeLock();
         })
         .catch(() => {
-          $("audio-status-title").textContent = "浏览器限制自动播放 — 请点击右侧“继续播放”开始听力";
-          $("btn-audio-recover").classList.remove("hidden");
+          $("audio-status-title").textContent = "浏览器限制自动播放 — 请点击右侧“继续播放”开始听力（倒计时已开始）";
+          updateAudioToggleButton(true);
         });
     }
   }
@@ -344,17 +381,21 @@
 
   function onListeningAudioEnded() {
     state.audioEnded = true;
+    state.audioPausedByUser = false;
     state.listeningSubPhase = "check";
-    state.sectionEndTime = Date.now() + CONFIG.listeningCheckSeconds * 1000;
+    // Preserve the hard wall-clock sectionEndTime so paused time reduces remaining check time
+    if (!state.sectionEndTime) {
+      state.sectionEndTime = Date.now() + CONFIG.listeningCheckSeconds * 1000;
+    }
     saveState();
     releaseWakeLock();
 
     $("eq-bars").classList.remove("playing");
-    $("audio-status-title").textContent = "听力音频已播放完毕 — 现在有 5 分钟时间核对答题卡";
-    $("btn-audio-recover").classList.add("hidden");
+    $("audio-status-title").textContent = "听力音频已播放完毕 — 请利用剩余时间核对答题卡";
+    updateAudioToggleButton(false);
     updateAudioProgressUI();
     updateTimerDisplay();
-    showToast("听力播放完毕，您有 5 分钟检查答题卡！", 4000);
+    showToast("听力播放完毕，请利用剩余时间检查答题卡！", 4000);
   }
 
   function playSoundTestChime() {
@@ -387,6 +428,16 @@
     $("cover-code").textContent = CONFIG.examCode;
     $("cover-teacher-name").textContent = CONFIG.teacherName;
     $("res-teacher-name").textContent = CONFIG.teacherName;
+
+    if (CONFIG.teacherPhone) {
+      ["cover-teacher-phone", "res-teacher-phone"].forEach((id) => {
+        const el = $(id);
+        if (el) {
+          el.textContent = CONFIG.teacherPhone;
+          el.href = `tel:${CONFIG.teacherPhone.replace(/\s+/g, "")}`;
+        }
+      });
+    }
 
     $("rules-list-zh").innerHTML = DATA.meta.rulesZh
       .map((line) => `<li>${escapeHtml(line)}</li>`)
@@ -455,7 +506,10 @@
         state.listeningSubPhase = "audio";
         state.audioMaxTime = 0;
         state.audioEnded = false;
-        state.sectionEndTime = null;
+        state.audioPausedByUser = false;
+        // Hard wall-clock listening budget: full audio duration + 5 min answer-sheet check
+        const totalListeningSec = Math.ceil(getAudioDuration()) + CONFIG.listeningCheckSeconds;
+        state.sectionEndTime = Date.now() + totalListeningSec * 1000;
       } else if (stage === "reading") {
         state.sectionEndTime = Date.now() + CONFIG.readingSeconds * 1000;
       } else if (stage === "writing") {
@@ -471,12 +525,13 @@
     if (stage === "listening") {
       audioBar.classList.remove("hidden");
       if (state.listeningSubPhase === "audio") {
-        $("audio-status-title").textContent = "正在播放听力音频（考场模式：禁止暂停与倒退）";
+        $("audio-status-title").textContent = "正在播放听力音频（可暂停，暂停时倒计时继续；禁止拖动进度）";
+        updateAudioToggleButton(audioEl.paused);
         updateAudioProgressUI();
       } else {
         $("eq-bars").classList.remove("playing");
-        $("audio-status-title").textContent = "听力音频已播放完毕 — 现在有 5 分钟时间核对答题卡";
-        $("btn-audio-recover").classList.add("hidden");
+        $("audio-status-title").textContent = "听力音频已播放完毕 — 请利用剩余时间核对答题卡";
+        updateAudioToggleButton(false);
         updateAudioProgressUI();
       }
     } else {
@@ -536,11 +591,6 @@
 
   function tickTimer() {
     if (isTransitioning) return;
-    if (state.stage === "listening" && state.listeningSubPhase === "audio") {
-      updateTimerDisplay();
-      return;
-    }
-
     if (!state.sectionEndTime) return;
     const remainingSec = Math.ceil((state.sectionEndTime - Date.now()) / 1000);
     updateTimerDisplay();
@@ -549,7 +599,9 @@
       isTransitioning = true;
       clearInterval(timerInterval);
       if (state.stage === "listening") {
-        showToast("听力核对时间结束，自动进入第二部分：阅读", 3500);
+        try { audioEl.pause(); } catch {}
+        releaseWakeLock();
+        showToast("听力部分时间结束，自动进入第二部分：阅读", 3500);
         enterExamSection("reading", false);
       } else if (state.stage === "reading") {
         showToast("阅读部分时间结束，自动进入第三部分：书写", 3500);
@@ -568,19 +620,14 @@
 
     box.classList.remove("warn", "danger");
 
-    if (state.stage === "listening" && state.listeningSubPhase === "audio") {
-      const dur = getAudioDuration();
-      const cur = Math.max(audioEl.currentTime || 0, state.audioMaxTime || 0);
-      const rem = Math.max(0, Math.ceil(dur - cur));
-      label.textContent = "听力音频剩余";
-      digits.textContent = formatMMSS(rem);
-      return;
-    }
-
     const rem = state.sectionEndTime ? Math.max(0, Math.ceil((state.sectionEndTime - Date.now()) / 1000)) : 0;
-    if (state.stage === "listening") label.textContent = "核对答题卡";
-    else if (state.stage === "reading") label.textContent = "阅读剩余";
-    else if (state.stage === "writing") label.textContent = "书写剩余";
+    if (state.stage === "listening") {
+      label.textContent = state.listeningSubPhase === "audio" ? "听力总剩余" : "核对答题卡";
+    } else if (state.stage === "reading") {
+      label.textContent = "阅读剩余";
+    } else if (state.stage === "writing") {
+      label.textContent = "书写剩余";
+    }
 
     digits.textContent = formatMMSS(rem);
     if (rem <= 60) box.classList.add("danger");
@@ -1578,7 +1625,6 @@
     $("input-class").value = prevStudent.className || "";
     $("input-email").value = prevStudent.email || "";
 
-    $("resume-banner").classList.add("hidden");
     showScreen("info");
   }
 
@@ -1586,9 +1632,9 @@
     const saved = loadState();
     if (!saved) return;
 
+    // Only auto-restore an active mid-exam refresh within the same tab; never display previous students' results on cover
     if (saved.stage === "listening" || saved.stage === "reading" || saved.stage === "writing") {
       state = saved;
-      // Check if saved timed section already expired while browser was closed
       if (state.sectionEndTime && Date.now() >= state.sectionEndTime) {
         if (state.stage === "listening") {
           enterExamSection("reading", false);
@@ -1604,20 +1650,11 @@
         }
       }
 
-      // Show resume banner on welcome screen so student can resume cleanly with user gesture for audio
-      const { short } = getSectionRange(state.stage);
-      const { answered, total } = countAnsweredInSection(state.stage);
-      $("resume-summary").textContent = `考生：${state.student.fullName} · 当前进度：${short}（已答 ${answered}/${total} 题）`;
-      $("resume-banner").classList.remove("hidden");
-    } else if (saved.stage === "result" && saved.lastResult) {
-      state = saved;
-      renderResultScreen(state.lastResult);
-      if (state.reportSent) {
-        setSyncUI("ready", `成绩已发送至 ${CONFIG.teacherName} 老师邮箱。`, false);
-      } else {
-        setSyncUI("ready", "已加载您上次提交的成绩记录。", false);
+      enterExamSection(state.stage, true);
+      if (state.stage === "listening" && state.listeningSubPhase === "audio") {
+        $("audio-status-title").textContent = "页面已刷新 — 请点击右侧“继续播放”继续听力（倒计时仍在继续）";
+        updateAudioToggleButton(true);
       }
-      showScreen("result");
     }
   }
 
@@ -1634,28 +1671,6 @@
 
     $("btn-back-cover").addEventListener("click", () => {
       showScreen("welcome");
-    });
-
-    $("btn-resume-exam").addEventListener("click", () => {
-      enterExamSection(state.stage, true);
-      if (state.stage === "listening" && state.listeningSubPhase === "audio") {
-        startListeningAudioDirect(state.audioMaxTime || 0);
-      }
-    });
-
-    $("btn-discard-session").addEventListener("click", () => {
-      openModal({
-        icon: "🗑️",
-        title: "放弃未完成的考试？",
-        bodyHtml: "<p>确认清除当前未完成的作答记录并重新开始考试吗？</p>",
-        confirmText: "确认清除",
-        onConfirm: () => {
-          clearSavedState();
-          state = createDefaultState();
-          $("resume-banner").classList.add("hidden");
-          showToast("已清除旧记录");
-        }
-      });
     });
 
     $("btn-test-sound").addEventListener("click", playSoundTestChime);

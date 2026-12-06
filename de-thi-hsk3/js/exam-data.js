@@ -12,7 +12,7 @@ window.HSK3_EXAM_DATA = {
     ],
     rulesVi: [
       "Mỗi phần thi có đồng hồ đếm ngược riêng. Khi hết giờ hoặc bấm chuyển sang phần kế tiếp, bạn KHÔNG thể quay lại phần thi trước.",
-      "Phần Nghe áp dụng chuẩn phòng thi thật: âm thanh tự phát 1 lần duy nhất, không tạm dừng và không tua lại.",
+      "Phần Nghe không có thanh tua lại; bạn có thể bấm Tạm dừng (暂停) khi cần thiết, nhưng đồng hồ đếm ngược phần Nghe vẫn tiếp tục chạy.",
       "Sau khi bấm Nộp bài và Xem kết quả, hệ thống sẽ chấm điểm ngay lập tức theo thang 300 (đạt từ 180) và hiển thị đáp án đúng cho các câu sai."
     ]
   },
