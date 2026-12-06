@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>新汉语水平考试 HSK（三级）H31006 — 在线模拟考试</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- Hidden managed audio element (strictly controlled via JS, no native seek/pause UI) -->
+  <audio id="exam-audio" preload="metadata" playsinline></audio>
+
+  <!-- ==================== SCREEN 0: WELCOME / COVER ==================== -->
+  <main id="screen-welcome" class="screen active">
+    <div class="cover-shell">
+      <div class="cover-card">
+        <div class="cover-emblem">
+          <div class="emblem-badge">HSK 3 · v2.0</div>
+          <span class="exam-code-pill" id="cover-code">H31006</span>
+        </div>
+
+        <h1 class="cover-title">新汉语水平考试</h1>
+        <h2 class="cover-subtitle">HSK（三级）在线模拟考场</h2>
+        <p class="cover-teacher">指导教师：<strong id="cover-teacher-name">Luci Luyến</strong></p>
+
+        <div class="section-overview-grid">
+          <div class="overview-item">
+            <span class="ov-num">一</span>
+            <div class="ov-meta">
+              <strong>听力（40 题）</strong>
+              <span>音频约 36 分钟 + 5 分钟核对答题卡</span>
+            </div>
+          </div>
+          <div class="overview-item">
+            <span class="ov-num">二</span>
+            <div class="ov-meta">
+              <strong>阅读（30 题）</strong>
+              <span>限时 30 分钟</span>
+            </div>
+          </div>
+          <div class="overview-item">
+            <span class="ov-num">三</span>
+            <div class="ov-meta">
+              <strong>书写（10 题）</strong>
+              <span>限时 15 分钟</span>
+            </div>
+          </div>
+        </div>
+
+        <section class="rules-box" aria-label="考试须知">
+          <div class="rules-header">
+            <span class="rules-icon">📋</span>
+            <h3>注 意（考试须知）</h3>
+          </div>
+          <ul class="rules-list zh" id="rules-list-zh"></ul>
+          <div class="rules-divider"></div>
+          <p class="rules-vi-heading">Lưu ý phòng thi trực tuyến:</p>
+          <ul class="rules-list vi" id="rules-list-vi"></ul>
+        </section>
+
+        <div id="resume-banner" class="resume-banner hidden">
+          <div class="resume-text">
+            <strong>检测到未完成的考试记录</strong>
+            <span id="resume-summary"></span>
+          </div>
+          <div class="resume-actions">
+            <button type="button" id="btn-resume-exam" class="btn btn-primary">继续考试</button>
+            <button type="button" id="btn-discard-session" class="btn btn-ghost-danger">放弃并重新开始</button>
+          </div>
+        </div>
+
+        <div class="cover-actions">
+          <button type="button" id="btn-enter-room" class="btn btn-primary btn-xl">
+            <span>进入考场</span>
+            <span class="btn-sub">Vào phòng thi</span>
+          </button>
+        </div>
+
+        <footer class="cover-footer">
+          国家汉办 / 孔子学院总部 编制原题 · HSK 3 (2.0) · 总分 300 分（180 分合格）
+        </footer>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== SCREEN 1: STUDENT INFO & AUDIO CHECK ==================== -->
+  <main id="screen-info" class="screen">
+    <div class="info-shell">
+      <div class="info-card">
+        <div class="info-header">
+          <button type="button" id="btn-back-cover" class="btn-link">← 返回考试须知</button>
+          <span class="step-pill">考生信息登记 · 约 5 分钟</span>
+        </div>
+
+        <h2 class="info-title">请填写考生信息</h2>
+        <p class="info-desc">带 <span class="req">*</span> 为必填项；提交试卷后页面将立即显示成绩与详细解析。</p>
+
+        <form id="student-form" novalidate>
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="input-name">姓名 <span class="req">*</span> <span class="label-vi">(Họ và tên — Bắt buộc)</span></label>
+              <input type="text" id="input-name" name="fullName" required autocomplete="name" placeholder="请输入您的姓名（必填）" />
+              <small class="field-error" id="err-name"></small>
+            </div>
+
+            <div class="form-group">
+              <label for="input-zh-name">中文姓名 <span class="opt">选填</span> <span class="label-vi">(Tên tiếng Trung — nếu có)</span></label>
+              <input type="text" id="input-zh-name" name="chineseName" placeholder="如有中文姓名请填写（选填）" />
+            </div>
+
+            <div class="form-group">
+              <label for="input-class">班级 <span class="opt">选填</span> <span class="label-vi">(Tên lớp — không bắt buộc)</span></label>
+              <input type="text" id="input-class" name="className" placeholder="选填，可填班级后 3 位数字（如 HNK129 填 129）" />
+            </div>
+
+            <div class="form-group">
+              <label for="input-email">电子邮箱 <span class="opt">选填</span> <span class="label-vi">(Email nhận phiếu điểm — tùy chọn)</span></label>
+              <input type="email" id="input-email" name="email" autocomplete="email" placeholder="选填，用于接收成绩单（不填仍可直接查看结果）" />
+              <small class="field-error" id="err-email"></small>
+            </div>
+          </div>
+
+          <div class="audio-check-box">
+            <div class="audio-check-head">
+              <div>
+                <strong>🎧 考前音频检测（重要）</strong>
+                <p>请确认耳机或扬声器声音清晰。点击“开始考试”后，听力音频将<strong>自动播放一次</strong>且不可暂停或倒退。</p>
+              </div>
+              <button type="button" id="btn-test-sound" class="btn btn-secondary">测试声音</button>
+            </div>
+            <div class="audio-preload-row">
+              <span class="status-dot loading" id="preload-dot"></span>
+              <span id="preload-status-text">正在预加载听力音频，请稍候...</span>
+            </div>
+          </div>
+
+          <div class="info-submit-row">
+            <button type="submit" id="btn-start-exam" class="btn btn-primary btn-xl">
+              <span>开始考试（进入第一部分：听力）</span>
+              <span class="btn-sub">Bắt đầu làm bài</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== SCREEN 2: ACTIVE EXAM ==================== -->
+  <div id="screen-exam" class="screen exam-screen">
+    <header class="exam-topbar">
+      <div class="topbar-inner">
+        <div class="topbar-left">
+          <span class="topbar-badge">HSK 3 · H31006</span>
+          <nav class="section-stepper" aria-label="考试进度">
+            <span class="stepper-item" data-step="listening">一、听力</span>
+            <span class="stepper-arrow">›</span>
+            <span class="stepper-item" data-step="reading">二、阅读</span>
+            <span class="stepper-arrow">›</span>
+            <span class="stepper-item" data-step="writing">三、书写</span>
+          </nav>
+        </div>
+
+        <div class="topbar-right">
+          <div class="progress-counter" id="topbar-answered">已答 0 / 40</div>
+          <div class="timer-box" id="timer-box" aria-live="polite">
+            <span class="timer-label" id="timer-label">剩余时间</span>
+            <span class="timer-digits" id="timer-digits">35:55</span>
+          </div>
+          <button type="button" id="btn-toggle-drawer" class="btn btn-outline-sm mobile-only">答题卡</button>
+        </div>
+      </div>
+
+      <!-- Strict Locked Listening Audio Bar -->
+      <div id="audio-bar" class="audio-bar hidden">
+        <div class="audio-bar-inner">
+          <div class="audio-status-group">
+            <div class="eq-bars" id="eq-bars" aria-hidden="true">
+              <span></span><span></span><span></span><span></span>
+            </div>
+            <div class="audio-meta-text">
+              <strong id="audio-status-title">正在播放听力音频（考场模式：禁止暂停与倒退）</strong>
+              <span id="audio-time-text">00:00 / 35:55</span>
+            </div>
+          </div>
+
+          <div class="audio-progress-wrap" aria-label="听力进度（只读）">
+            <div class="audio-track">
+              <div class="audio-buffered" id="audio-buffered"></div>
+              <div class="audio-played" id="audio-played"></div>
+            </div>
+          </div>
+
+          <div class="audio-controls-right">
+            <button type="button" id="btn-audio-recover" class="btn btn-warn-sm hidden">继续播放</button>
+            <label class="volume-control" title="调节音量">
+              <span aria-hidden="true">🔊</span>
+              <input type="range" id="audio-volume" min="0" max="1" step="0.05" value="1" aria-label="音量" />
+            </label>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="exam-body">
+      <div class="exam-content-col">
+        <div id="section-content"></div>
+
+        <div class="section-bottom-nav">
+          <div class="bottom-nav-hint" id="bottom-nav-hint">
+            提示：切换至下一部分后，将无法返回当前部分。
+          </div>
+          <button type="button" id="btn-next-section-bottom" class="btn btn-primary btn-lg">
+            进入下一部分
+          </button>
+        </div>
+      </div>
+
+      <aside id="answer-sheet-drawer" class="answer-sheet-col" aria-label="答题卡">
+        <div class="sheet-card">
+          <div class="sheet-header">
+            <div>
+              <h3 id="sheet-title">答题卡（听力）</h3>
+              <p id="sheet-student-tag"></p>
+            </div>
+            <button type="button" id="btn-close-drawer" class="btn-icon mobile-only" aria-label="关闭答题卡">✕</button>
+          </div>
+
+          <div class="sheet-legend">
+            <span><i class="dot done"></i>已答</span>
+            <span><i class="dot empty"></i>未答</span>
+          </div>
+
+          <div id="sheet-grid" class="sheet-grid"></div>
+
+          <div class="sheet-footer">
+            <button type="button" id="btn-next-section-side" class="btn btn-primary btn-block">
+              进入下一部分
+            </button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ==================== SCREEN 3: RESULTS & REVIEW ==================== -->
+  <main id="screen-result" class="screen">
+    <div class="result-shell">
+      <section class="result-hero-card">
+        <div class="result-hero-top">
+          <div>
+            <span class="topbar-badge">HSK（三级）H31006 成绩报告</span>
+            <h1 class="result-heading">考试成绩单</h1>
+            <p class="result-teacher">指导教师：<strong id="res-teacher-name">Luci Luyến</strong></p>
+          </div>
+          <div class="total-score-badge" id="res-pass-card">
+            <span class="total-label">总分（满分 300）</span>
+            <div class="total-number"><span id="res-total-score">0</span><small>/300</small></div>
+            <span class="pass-pill" id="res-pass-pill">合格</span>
+          </div>
+        </div>
+
+        <div class="student-summary-bar" id="res-student-bar"></div>
+
+        <div class="skills-score-grid">
+          <div class="skill-card" id="res-card-listening">
+            <div class="skill-card-head">
+              <h3>一、听力</h3>
+              <span class="skill-score"><strong id="res-l-score">0</strong> / 100</span>
+            </div>
+            <div class="skill-bar-track"><div class="skill-bar-fill" id="res-l-bar"></div></div>
+            <div class="skill-stats" id="res-l-stats">答对 0 / 40 题（0%）</div>
+          </div>
+
+          <div class="skill-card" id="res-card-reading">
+            <div class="skill-card-head">
+              <h3>二、阅读</h3>
+              <span class="skill-score"><strong id="res-r-score">0</strong> / 100</span>
+            </div>
+            <div class="skill-bar-track"><div class="skill-bar-fill" id="res-r-bar"></div></div>
+            <div class="skill-stats" id="res-r-stats">答对 0 / 30 题（0%）</div>
+          </div>
+
+          <div class="skill-card" id="res-card-writing">
+            <div class="skill-card-head">
+              <h3>三、书写</h3>
+              <span class="skill-score"><strong id="res-w-score">0</strong> / 100</span>
+            </div>
+            <div class="skill-bar-track"><div class="skill-bar-fill" id="res-w-bar"></div></div>
+            <div class="skill-stats" id="res-w-stats">答对 0 / 10 题（0%）</div>
+          </div>
+        </div>
+
+        <div class="diagnosis-box" id="res-diagnosis"></div>
+
+        <div class="email-sync-bar" id="email-sync-bar">
+          <span class="status-dot loading" id="sync-dot"></span>
+          <span id="sync-text">正在将成绩发送至老师邮箱...</span>
+          <button type="button" id="btn-retry-sync" class="btn btn-outline-sm hidden">重新发送</button>
+        </div>
+
+        <div class="result-actions-row">
+          <button type="button" id="btn-retake-exam" class="btn btn-primary">重新作答（Làm lại bài）</button>
+          <button type="button" id="btn-print-result" class="btn btn-secondary">打印 / 保存成绩单</button>
+        </div>
+      </section>
+
+      <section class="review-section">
+        <div class="review-toolbar">
+          <h2>答案核对与错题解析</h2>
+          <div class="review-filters" id="review-filters" role="tablist">
+            <button type="button" class="filter-tab active" data-filter="all">全部（80）</button>
+            <button type="button" class="filter-tab" data-filter="wrong">只看错题（<span id="wrong-count-badge">0</span>）</button>
+            <button type="button" class="filter-tab" data-filter="listening">听力（40）</button>
+            <button type="button" class="filter-tab" data-filter="reading">阅读（30）</button>
+            <button type="button" class="filter-tab" data-filter="writing">书写（10）</button>
+          </div>
+        </div>
+        <div id="review-list" class="review-list"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ==================== MODAL DIALOG ==================== -->
+  <div id="confirm-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="modal-icon" id="modal-icon">⚠️</div>
+      <h3 id="modal-title">确认操作</h3>
+      <div id="modal-body" class="modal-body"></div>
+      <div class="modal-actions">
+        <button type="button" id="modal-cancel" class="btn btn-secondary">取消</button>
+        <button type="button" id="modal-confirm" class="btn btn-primary">确认</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/exam-data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
