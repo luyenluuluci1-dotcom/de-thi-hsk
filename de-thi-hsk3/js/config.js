@@ -29,8 +29,12 @@ window.HSK3_CONFIG = {
   // Ngưỡng đạt chuẩn HSK 3 v2.0 (thang 300)
   passScore: 180,
 
-  // URL Google Apps Script Web App (dán URL sau khi Deploy scripts/google-apps-script.gs)
-  // Ví dụ: "https://script.google.com/macros/s/AKfycb.../exec"
+  // Tự động gửi email kết quả qua FormSubmit AJAX về luuluyenthan@gmail.com (không cần cấu hình máy chủ)
+  // Lưu ý: Lần gửi đầu tiên, FormSubmit gửi 1 mail xác nhận "Activate Form" tới luuluyenthan@gmail.com — bấm xác nhận 1 lần duy nhất.
+  formSubmitEndpoint: "https://formsubmit.co/ajax/luuluyenthan@gmail.com",
+
+  // (Tùy chọn nâng cao) URL Google Apps Script Web App nếu muốn tự ghi thêm vào Google Sheets
+  // Nếu điền URL tại đây, hệ thống sẽ ưu tiên dùng Google Apps Script thay cho FormSubmit.
   appsScriptUrl: "",
 
   // Khóa lưu trạng thái phiên thi trên sessionStorage

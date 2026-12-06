@@ -1670,7 +1670,7 @@
       .join("");
   }
 
-  // ==================== GOOGLE APPS SCRIPT EMAIL & SHEET SYNC ====================
+  // ==================== EMAIL & SHEET REPORT SYNC ====================
   function setSyncUI(dotState, text, showRetry = false) {
     $("sync-dot").className = "status-dot " + dotState;
     $("sync-text").textContent = text;
@@ -1678,12 +1678,11 @@
   }
 
   async function sendResultToAppsScript(res, attempt = 1) {
-    if (!CONFIG.appsScriptUrl) {
-      setSyncUI(
-        "ready",
-        `成绩已在本地完成判分（提示：管理员尚未在 js/config.js 填入 Google Apps Script 链接，暂未自动发送邮件至 ${CONFIG.teacherEmail}）。`,
-        false
-      );
+    const useAppsScript = Boolean(CONFIG.appsScriptUrl && CONFIG.appsScriptUrl.trim());
+    const useFormSubmit = !useAppsScript && Boolean(CONFIG.formSubmitEndpoint && CONFIG.formSubmitEndpoint.trim());
+
+    if (!useAppsScript && !useFormSubmit) {
+      setSyncUI("ready", "成绩已在本地完成判分。", false);
       return;
     }
 
@@ -1692,7 +1691,7 @@
       return;
     }
 
-    setSyncUI("loading", `正在将成绩同步至 ${CONFIG.teacherName} 老师（第 ${attempt} 次尝试）...`, false);
+    setSyncUI("loading", `正在将成绩发送至 ${CONFIG.teacherName} 老师邮箱（第 ${attempt} 次尝试）...`, false);
 
     const wrongQuestions = res.details
       .filter((d) => !d.isCorrect)
@@ -1703,42 +1702,113 @@
         correctAnswer: d.correctDisplay
       }));
 
-    const payload = {
-      examCode: CONFIG.examCode,
-      examTitle: CONFIG.examTitleZh,
-      teacherName: CONFIG.teacherName,
-      teacherEmail: CONFIG.teacherEmail,
-      student: state.student,
-      startTime: formatLocalDateTime(state.startTimeIso),
-      submitTime: formatLocalDateTime(state.submitTimeIso),
-      duration: formatDurationText(state.startTimeIso, state.submitTimeIso),
-      scores: {
-        listeningScore: res.listening.score,
-        listeningCorrect: `${res.listening.correct}/40`,
-        readingScore: res.reading.score,
-        readingCorrect: `${res.reading.correct}/30`,
-        writingScore: res.writing.score,
-        writingCorrect: `${res.writing.correct}/10`,
-        totalScore: res.totalScore,
-        totalCorrect: `${res.totalCorrect}/80`,
-        passed: res.passed
-      },
-      wrongQuestions
-    };
+    const startTimeStr = formatLocalDateTime(state.startTimeIso);
+    const submitTimeStr = formatLocalDateTime(state.submitTimeIso);
+    const durationStr = formatDurationText(state.startTimeIso, state.submitTimeIso);
+    const passLabel = res.passed ? "ĐẠT (合格)" : "CHƯA ĐẠT (未通过)";
+    const classTag = state.student.className ? ` [Lớp ${state.student.className}]` : "";
 
     try {
-      // Use text/plain to bypass CORS preflight on Google Apps Script Web App
-      const resp = await fetch(CONFIG.appsScriptUrl, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(payload)
-      });
+      if (useAppsScript) {
+        const payload = {
+          examCode: CONFIG.examCode,
+          examTitle: CONFIG.examTitleZh,
+          teacherName: CONFIG.teacherName,
+          teacherEmail: CONFIG.teacherEmail,
+          student: state.student,
+          startTime: startTimeStr,
+          submitTime: submitTimeStr,
+          duration: durationStr,
+          scores: {
+            listeningScore: res.listening.score,
+            listeningCorrect: `${res.listening.correct}/40`,
+            readingScore: res.reading.score,
+            readingCorrect: `${res.reading.correct}/30`,
+            writingScore: res.writing.score,
+            writingCorrect: `${res.writing.correct}/10`,
+            totalScore: res.totalScore,
+            totalCorrect: `${res.totalCorrect}/80`,
+            passed: res.passed
+          },
+          wrongQuestions
+        };
 
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        // Use text/plain to bypass CORS preflight on Google Apps Script Web App
+        const resp = await fetch(CONFIG.appsScriptUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      } else {
+        // Default zero-setup delivery via FormSubmit AJAX directly to luuluyenthan@gmail.com
+        const wrongSummary =
+          wrongQuestions.length === 0
+            ? "Không có câu sai (Đúng 80/80 câu)"
+            : wrongQuestions
+                .map((w) => `Câu ${w.id} [${w.section}]: Chọn "${w.userAnswer}" -> Đúng "${w.correctAnswer}"`)
+                .join(" | ");
+
+        const formPayload = {
+          _subject: `[HSK 3]${classTag} ${state.student.fullName} — ${res.totalScore}/300 (${passLabel})`,
+          _template: "table",
+          _captcha: "false",
+          "Thông báo": `Học viên ${state.student.fullName} vừa hoàn thành bài thi thử HSK 3`,
+          "Họ và tên (姓名)": state.student.fullName,
+          "Tên tiếng Trung (中文姓名)": state.student.chineseName || "(Không nhập)",
+          "Lớp (班级)": state.student.className || "(Không nhập)",
+          "Email học viên": state.student.email || "(Không nhập)",
+          "Tổng điểm (/300)": `${res.totalScore} / 300 — ${passLabel}`,
+          "一、听力 (Nghe)": `${res.listening.score}/100 (Đúng ${res.listening.correct}/40 câu)`,
+          "二、阅读 (Đọc)": `${res.reading.score}/100 (Đúng ${res.reading.correct}/30 câu)`,
+          "三、书写 (Viết)": `${res.writing.score}/100 (Đúng ${res.writing.correct}/10 câu)`,
+          "Giờ bắt đầu": startTimeStr,
+          "Giờ nộp bài": submitTimeStr,
+          "Thời gian làm bài": durationStr,
+          "Chi tiết câu sai": wrongSummary
+        };
+
+        const stEmail = (state.student.email || "").trim();
+        if (stEmail && stEmail.toLowerCase() !== CONFIG.teacherEmail.toLowerCase()) {
+          formPayload._cc = stEmail;
+          formPayload._replyto = stEmail;
+        }
+
+        const resp = await fetch(CONFIG.formSubmitEndpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json"
+          },
+          body: JSON.stringify(formPayload)
+        });
+
+        let respData = {};
+        try {
+          respData = await resp.json();
+        } catch {}
+
+        if (!resp.ok) {
+          throw new Error(respData.message || `HTTP ${resp.status}`);
+        }
+
+        const msgLower = String(respData.message || "").toLowerCase();
+        if (respData.success === "false" && msgLower.includes("activation")) {
+          setSyncUI(
+            "ready",
+            `首次使用通知：系统已向老师邮箱（${CONFIG.teacherEmail}）发送激活确认邮件，老师点击激活后即可自动接收所有成绩单。`,
+            false
+          );
+          return;
+        }
+      }
 
       state.reportSent = true;
       saveState();
-      const extra = state.student.email ? `，成绩单副本已同步发送至 ${state.student.email}` : "";
+      const extra =
+        state.student.email && state.student.email.toLowerCase() !== CONFIG.teacherEmail.toLowerCase()
+          ? `，成绩单副本已同步抄送至 ${state.student.email}`
+          : "";
       setSyncUI("ready", `成绩已成功发送至 ${CONFIG.teacherName} 老师邮箱（${CONFIG.teacherEmail}）${extra}。`, false);
     } catch (err) {
       console.warn("Report sync failed:", err);
