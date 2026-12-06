@@ -32,6 +32,7 @@
       audioMaxTime: 0,
       audioEnded: false,
       audioPausedByUser: false,
+      audioPlaybackRate: 1.0,
       answers: {}, // { [questionId: number]: string }
       reportSent: false,
       lastResult: null
@@ -112,8 +113,14 @@
 
   function loadState() {
     try {
-      // Clean up any legacy localStorage record from previous version so old scores never appear
+      // Clean up any legacy localStorage exam keys so old scores never appear
       localStorage.removeItem(CONFIG.storageKey);
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith("hsk3_") && k.endsWith("_exam_state_v1")) {
+          localStorage.removeItem(k);
+        }
+      }
     } catch {}
     try {
       const raw = sessionStorage.getItem(CONFIG.storageKey);
@@ -202,6 +209,7 @@
     audioEl.load();
 
     audioEl.addEventListener("loadedmetadata", () => {
+      applyPlaybackRate(state.audioPlaybackRate || 1.0, false);
       const dur = getAudioDuration();
       $("audio-time-text").textContent = `00:00 / ${formatMMSS(dur)}`;
       if (audioReadyState === "loading") {
@@ -243,9 +251,10 @@
 
     audioEl.addEventListener("playing", () => {
       if (state.stage !== "listening" || state.listeningSubPhase !== "audio") return;
+      applyPlaybackRate(state.audioPlaybackRate || 1.0, false);
       state.audioPausedByUser = false;
       $("eq-bars").classList.add("playing");
-      $("audio-status-title").textContent = "正在播放听力音频（可暂停，暂停时倒计时继续；禁止拖动进度）";
+      $("audio-status-title").textContent = "正在播放听力音频（可暂停/调速，暂停时倒计时继续；禁止拖动进度）";
       updateAudioToggleButton(false);
     });
 
@@ -290,6 +299,13 @@
       audioEl.volume = parseFloat(e.target.value);
     });
 
+    // Playback speed control (1.0x - 2.0x) with pitch preservation for Chinese tones
+    $("audio-speed").addEventListener("change", (e) => {
+      const rate = parseFloat(e.target.value) || 1.0;
+      applyPlaybackRate(rate, true);
+      showToast(`当前播放速度：${rate.toFixed(rate % 1 === 0 ? 1 : 2).replace(/0$/, "")}x`, 1600);
+    });
+
     // Pause / Resume button (countdown keeps running while paused; seek remains locked)
     $("btn-audio-toggle").addEventListener("click", () => {
       if (state.stage !== "listening" || state.audioEnded) return;
@@ -307,14 +323,32 @@
     });
   }
 
+  function applyPlaybackRate(rate, persist = true) {
+    const validRates = CONFIG.playbackRates || [1.0, 1.25, 1.5, 1.75, 2.0];
+    const safeRate = validRates.includes(rate) ? rate : 1.0;
+    state.audioPlaybackRate = safeRate;
+    try {
+      audioEl.preservesPitch = true;
+      audioEl.mozPreservesPitch = true;
+      audioEl.webkitPreservesPitch = true;
+      audioEl.playbackRate = safeRate;
+    } catch {}
+    const sel = $("audio-speed");
+    if (sel) sel.value = String(safeRate);
+    if (persist) saveState();
+  }
+
   function updateAudioToggleButton(isPaused) {
     const btn = $("btn-audio-toggle");
+    const speedSel = $("audio-speed");
     if (!btn) return;
     if (state.audioEnded || state.listeningSubPhase !== "audio") {
       btn.classList.add("hidden");
+      if (speedSel) speedSel.classList.add("hidden");
       return;
     }
     btn.classList.remove("hidden");
+    if (speedSel) speedSel.classList.remove("hidden");
     btn.classList.toggle("is-paused", isPaused);
     btn.textContent = isPaused ? "▶ 继续播放" : "⏸ 暂停";
   }
@@ -383,19 +417,15 @@
     state.audioEnded = true;
     state.audioPausedByUser = false;
     state.listeningSubPhase = "check";
-    // Preserve the hard wall-clock sectionEndTime so paused time reduces remaining check time
-    if (!state.sectionEndTime) {
-      state.sectionEndTime = Date.now() + CONFIG.listeningCheckSeconds * 1000;
-    }
     saveState();
     releaseWakeLock();
 
     $("eq-bars").classList.remove("playing");
-    $("audio-status-title").textContent = "听力音频已播放完毕 — 请利用剩余时间核对答题卡";
+    $("audio-status-title").textContent = "听力音频已播放完毕 — 请利用剩余时间检查答案或点击进入阅读";
     updateAudioToggleButton(false);
     updateAudioProgressUI();
     updateTimerDisplay();
-    showToast("听力播放完毕，请利用剩余时间检查答题卡！", 4000);
+    showToast("听力音频播放完毕！可检查答案或直接进入阅读部分。", 3500);
   }
 
   function playSoundTestChime() {
@@ -425,7 +455,6 @@
 
   // ==================== COVER & INFO SETUP ====================
   function populateCover() {
-    $("cover-code").textContent = CONFIG.examCode;
     $("cover-teacher-name").textContent = CONFIG.teacherName;
     $("res-teacher-name").textContent = CONFIG.teacherName;
 
@@ -507,9 +536,9 @@
         state.audioMaxTime = 0;
         state.audioEnded = false;
         state.audioPausedByUser = false;
-        // Hard wall-clock listening budget: full audio duration + 5 min answer-sheet check
-        const totalListeningSec = Math.ceil(getAudioDuration()) + CONFIG.listeningCheckSeconds;
-        state.sectionEndTime = Date.now() + totalListeningSec * 1000;
+        state.audioPlaybackRate = 1.0;
+        // Hard wall-clock listening budget: 36:00 (covers full audio through Q40 at 1.0x without 5-min paper sheet padding)
+        state.sectionEndTime = Date.now() + CONFIG.listeningSeconds * 1000;
       } else if (stage === "reading") {
         state.sectionEndTime = Date.now() + CONFIG.readingSeconds * 1000;
       } else if (stage === "writing") {
@@ -524,13 +553,14 @@
     const audioBar = $("audio-bar");
     if (stage === "listening") {
       audioBar.classList.remove("hidden");
+      applyPlaybackRate(state.audioPlaybackRate || 1.0, false);
       if (state.listeningSubPhase === "audio") {
-        $("audio-status-title").textContent = "正在播放听力音频（可暂停，暂停时倒计时继续；禁止拖动进度）";
+        $("audio-status-title").textContent = "正在播放听力音频（可暂停/调速，暂停时倒计时继续；禁止拖动进度）";
         updateAudioToggleButton(audioEl.paused);
         updateAudioProgressUI();
       } else {
         $("eq-bars").classList.remove("playing");
-        $("audio-status-title").textContent = "听力音频已播放完毕 — 请利用剩余时间核对答题卡";
+        $("audio-status-title").textContent = "听力音频已播放完毕 — 请利用剩余时间检查答案或点击进入阅读";
         updateAudioToggleButton(false);
         updateAudioProgressUI();
       }
@@ -622,7 +652,7 @@
 
     const rem = state.sectionEndTime ? Math.max(0, Math.ceil((state.sectionEndTime - Date.now()) / 1000)) : 0;
     if (state.stage === "listening") {
-      label.textContent = state.listeningSubPhase === "audio" ? "听力总剩余" : "核对答题卡";
+      label.textContent = state.listeningSubPhase === "audio" ? "听力剩余" : "核对答案";
     } else if (state.stage === "reading") {
       label.textContent = "阅读剩余";
     } else if (state.stage === "writing") {
@@ -702,7 +732,7 @@
     let html = `
       <div class="section-banner">
         <h1>一、听力（第 1–40 题）</h1>
-        <p>音频共约 36 分钟，播放结束后有 5 分钟核对答题卡。每道题播放完毕请及时作答。</p>
+        <p>共 40 题，限时 36 分钟。可暂停或调节播放速度（1.0x–2.0x），暂停期间倒计时仍会继续。</p>
       </div>
     `;
 

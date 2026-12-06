@@ -150,6 +150,30 @@ html, body {
   animation: pulseSoft 1.6s infinite;
 }
 
+.audio-speed-select {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+  font-family: "Inter", sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.audio-speed-select:hover,
+.audio-speed-select:focus {
+  outline: none;
+  background: rgba(255, 255, 255, 0.24);
+  border-color: #38bdf8;
+}
+
+.audio-speed-select option {
+  background: #1e293b;
+  color: #f8fafc;
+}
+
 .btn-lg {
   padding: 12px 26px;
   font-size: 16px;

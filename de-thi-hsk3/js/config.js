@@ -1,9 +1,9 @@
 /**
- * Cấu hình bài thi HSK 3 (v2.0) — Mã đề H31006
- * Giáo viên: Luci Luyến (luuluyenthan@gmail.com)
+ * Cấu hình bài thi HSK 3 (v2.0)
+ * Giáo viên: Luci Luyến (0911642045 · luuluyenthan@gmail.com)
  */
 window.HSK3_CONFIG = {
-  examCode: "H31006",
+  examCode: "HSK3",
   examTitleZh: "新汉语水平考试 HSK（三级）",
   examTitleVi: "Bài thi thử HSK 3 (Phiên bản 2.0)",
   teacherName: "Luci Luyến",
@@ -11,16 +11,19 @@ window.HSK3_CONFIG = {
   teacherEmail: "luuluyenthan@gmail.com",
 
   // Đường dẫn file âm thanh đã tối ưu (Mono 40kbps CBR 32kHz)
-  audioUrl: "assets/audio/hsk3-h31006.mp3",
+  audioUrl: "assets/audio/listening.mp3",
   // Dự phòng: thời lượng mặc định nếu trình duyệt chưa đọc được metadata (35 phút 55 giây)
   fallbackAudioSeconds: 2155,
 
-  // Thời lượng từng phần theo đúng quy định trang 1 PDF H31006 (tính bằng giây)
-  listeningCheckSeconds: 5 * 60, // 5 phút kiểm tra/điền phiếu trả lời sau khi nghe xong
-  readingSeconds: 30 * 60,       // 30 phút
-  writingSeconds: 15 * 60,       // 15 phút
+  // Thời lượng từng phần (tính bằng giây)
+  listeningSeconds: 36 * 60, // 36 phút (đủ trọn vẹn Câu 40 ở tốc độ 1.0x, không cộng thêm 5 phút tô giấy)
+  readingSeconds: 30 * 60,   // 30 phút
+  writingSeconds: 15 * 60,   // 15 phút
 
-  // Chế độ khóa audio chuẩn phòng thi thật: phát 1 lần, không tạm dừng, không tua
+  // Các mức tốc độ phát phần Nghe được phép chọn
+  playbackRates: [1.0, 1.25, 1.5, 1.75, 2.0],
+
+  // Khóa tua audio (chỉ cho phép tạm dừng & chỉnh tốc độ; đồng hồ vẫn đếm khi tạm dừng)
   strictAudioLock: true,
 
   // Ngưỡng đạt chuẩn HSK 3 v2.0 (thang 300)
@@ -30,6 +33,6 @@ window.HSK3_CONFIG = {
   // Ví dụ: "https://script.google.com/macros/s/AKfycb.../exec"
   appsScriptUrl: "",
 
-  // Khóa lưu trạng thái phiên thi trên localStorage (tách theo mã đề)
-  storageKey: "hsk3_h31006_exam_state_v1"
+  // Khóa lưu trạng thái phiên thi trên sessionStorage
+  storageKey: "hsk3_exam_state_v2"
 };

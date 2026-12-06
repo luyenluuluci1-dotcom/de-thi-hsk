@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>新汉语水平考试 HSK（三级）H31006 — 在线模拟考试</title>
+  <title>新汉语水平考试 HSK（三级）— 在线模拟考试</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -19,7 +19,7 @@
       <div class="cover-card">
         <div class="cover-emblem">
           <div class="emblem-badge">HSK 3 · v2.0</div>
-          <span class="exam-code-pill" id="cover-code">H31006</span>
+          <span class="exam-code-pill">在线模拟</span>
         </div>
 
         <h1 class="cover-title">新汉语水平考试</h1>
@@ -35,7 +35,7 @@
             <span class="ov-num">一</span>
             <div class="ov-meta">
               <strong>听力（40 题）</strong>
-              <span>音频约 36 分钟 + 5 分钟核对答题卡</span>
+              <span>限时 36 分钟（可暂停/调速）</span>
             </div>
           </div>
           <div class="overview-item">
@@ -120,7 +120,7 @@
             <div class="audio-check-head">
               <div>
                 <strong>🎧 考前音频检测（重要）</strong>
-                <p>请确认耳机或扬声器声音清晰。点击“开始考试”后，听力音频将自动播放；<strong>禁止拖动进度条</strong>，可点击暂停但<strong>倒计时仍会继续</strong>。</p>
+                <p>请确认耳机或扬声器声音清晰。点击“开始考试”后，听力音频将自动播放；<strong>禁止拖动进度条</strong>，支持<strong>暂停及倍速播放（1.0x–2.0x）</strong>，暂停时<strong>倒计时仍会继续</strong>。</p>
               </div>
               <button type="button" id="btn-test-sound" class="btn btn-secondary">测试声音</button>
             </div>
@@ -146,7 +146,7 @@
     <header class="exam-topbar">
       <div class="topbar-inner">
         <div class="topbar-left">
-          <span class="topbar-badge">HSK 3 · H31006</span>
+          <span class="topbar-badge">HSK 3</span>
           <nav class="section-stepper" aria-label="考试进度">
             <span class="stepper-item" data-step="listening">一、听力</span>
             <span class="stepper-arrow">›</span>
@@ -160,7 +160,7 @@
           <div class="progress-counter" id="topbar-answered">已答 0 / 40</div>
           <div class="timer-box" id="timer-box" aria-live="polite">
             <span class="timer-label" id="timer-label">剩余时间</span>
-            <span class="timer-digits" id="timer-digits">35:55</span>
+            <span class="timer-digits" id="timer-digits">36:00</span>
           </div>
           <button type="button" id="btn-toggle-drawer" class="btn btn-outline-sm mobile-only">答题卡</button>
         </div>
@@ -187,6 +187,13 @@
           </div>
 
           <div class="audio-controls-right">
+            <select id="audio-speed" class="audio-speed-select" aria-label="播放速度" title="调节播放速度">
+              <option value="1" selected>1.0x</option>
+              <option value="1.25">1.25x</option>
+              <option value="1.5">1.5x</option>
+              <option value="1.75">1.75x</option>
+              <option value="2">2.0x</option>
+            </select>
             <button type="button" id="btn-audio-toggle" class="btn btn-audio-toggle">⏸ 暂停</button>
             <label class="volume-control" title="调节音量">
               <span aria-hidden="true">🔊</span>
@@ -244,7 +251,7 @@
       <section class="result-hero-card">
         <div class="result-hero-top">
           <div>
-            <span class="topbar-badge">HSK（三级）H31006 成绩报告</span>
+            <span class="topbar-badge">HSK（三级）成绩报告</span>
             <h1 class="result-heading">考试成绩单</h1>
             <p class="result-teacher">
               指导教师：<strong id="res-teacher-name">Luci Luyến</strong>

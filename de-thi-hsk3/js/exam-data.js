@@ -1,18 +1,18 @@
 /**
- * Toàn bộ dữ liệu đề thi HSK 3 (v2.0) — Mã đề H31006 (80 câu + ví dụ + đáp án chuẩn PDF)
+ * Toàn bộ dữ liệu đề thi HSK 3 (v2.0) (80 câu + ví dụ + đáp án)
  */
 window.HSK3_EXAM_DATA = {
   meta: {
-    code: "H31006",
+    code: "HSK3",
     organization: "国家汉办 / 孔子学院总部 编制",
     rulesZh: [
-      "一、HSK（三级）分三部分：1. 听力（40 题，约 35 分钟）；2. 阅读（30 题，30 分钟）；3. 书写（10 题，15 分钟）。",
-      "二、听力结束后，有 5 分钟填写答题卡。",
-      "三、全部考试约 90 分钟（含考生填写个人信息时间 5 分钟）。"
+      "一、HSK（三级）分三部分：1. 听力（40 题，约 35–36 分钟）；2. 阅读（30 题，30 分钟）；3. 书写（10 题，15 分钟）。",
+      "二、在线考试直接作答，听力部分限时 36 分钟（不再额外增加纸质答题卡填涂时间）。",
+      "三、全部考试约 85 分钟（含考生填写个人信息时间约 5 分钟）。"
     ],
     rulesVi: [
       "Mỗi phần thi có đồng hồ đếm ngược riêng. Khi hết giờ hoặc bấm chuyển sang phần kế tiếp, bạn KHÔNG thể quay lại phần thi trước.",
-      "Phần Nghe không có thanh tua lại; bạn có thể bấm Tạm dừng (暂停) khi cần thiết, nhưng đồng hồ đếm ngược phần Nghe vẫn tiếp tục chạy.",
+      "Phần Nghe giới hạn 36 phút, không có thanh tua lại; bạn có thể bấm Tạm dừng (暂停) hoặc chỉnh tốc độ (1.0x–2.0x), nhưng đồng hồ đếm ngược vẫn tiếp tục chạy.",
       "Sau khi bấm Nộp bài và Xem kết quả, hệ thống sẽ chấm điểm ngay lập tức theo thang 300 (đạt từ 180) và hiển thị đáp án đúng cho các câu sai."
     ]
   },
